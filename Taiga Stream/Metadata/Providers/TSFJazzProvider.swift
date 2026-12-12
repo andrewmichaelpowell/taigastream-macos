@@ -19,7 +19,10 @@ struct TSFJazzProvider: MetadataProvider {
 
 		var request = URLRequest.noCacheRequest(url: apiUrl)
 		request.httpMethod = "POST"
-		request.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With")
+		request.setValue(
+			"XMLHttpRequest",
+			forHTTPHeaderField: "X-Requested-With"
+		)
 
 		URLSession.shared.dataTask(with: request) { data, _, error in
 			guard let data, error == nil,

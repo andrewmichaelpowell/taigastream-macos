@@ -49,7 +49,7 @@ struct NTSRadioProvider: MetadataProvider {
 
 			let media =
 				((now["embeds"] as? [String: Any])?["details"]
-					as? [String: Any])?["media"] as? [String: Any]
+				as? [String: Any])?["media"] as? [String: Any]
 			let imageString =
 				[media?["picture_medium_large"], media?["picture_large"]]
 				.compactMap { $0 as? String }
