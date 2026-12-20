@@ -9,9 +9,8 @@
 Taiga Stream puts your favorite live radio stations and podcasts within easy reach on your Mac. There are no accounts, no ads, no subscriptions, and no browser tabs to keep open.
 
 <p align="center">
-  <img src="Resources/Screenshot1.png" alt="Taiga Stream macOS Radio View" width="420" />
-  &nbsp;&nbsp;
-  <img src="Resources/Screenshot2.png" alt="Taiga Stream macOS Podcasts View" width="420" />
+  <img src="Resources/Screenshot1.png" alt="Taiga Stream macOS Radio View" width="48%" />
+  <img src="Resources/Screenshot2.png" alt="Taiga Stream macOS Podcasts View" width="48%" />
 </p>
 
 ## Features
