@@ -8,6 +8,7 @@ struct NowPlayingPanel: View {
 	@ObservedObject private var streamInfo = StreamInfo.shared
 	@ObservedObject private var player = PodcastPlayer.shared
 	@ObservedObject private var library = PodcastLibrary.shared
+	@Environment(\.displayScale) private var displayScale
 
 	private static let artworkSide: CGFloat = 44
 	private static let buttonSize: CGFloat = 22
@@ -101,9 +102,17 @@ struct NowPlayingPanel: View {
 	private func artwork(showsAppIcon: Bool) -> some View {
 		let image =
 			showsAppIcon
-			? streamInfo.appIcon
-			: streamInfo.nowPlayingArtwork ?? streamInfo.appIcon
+			? streamInfo.appIcon(
+				pointSize: Self.artworkSide,
+				scale: displayScale
+			)
+			: streamInfo.panelArtwork(
+				for: streamInfo.nowPlayingArtwork,
+				pointSize: Self.artworkSide,
+				scale: displayScale
+			)
 		return Image(nsImage: image ?? NSImage())
+			.interpolation(.high)
 			.resizable()
 			.aspectRatio(contentMode: .fill)
 			.frame(width: Self.artworkSide, height: Self.artworkSide)

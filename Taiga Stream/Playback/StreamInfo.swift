@@ -1019,7 +1019,13 @@ public class StreamInfo: NSObject, ObservableObject {
 	static func faviconTreatment(for image: NSImage) -> (
 		needsBackground: Bool, needsInset: Bool, needsBleed: Bool
 	) {
-		let square = isSquare(image.size)
+		let pixelSize: CGSize
+		if let cgImage = cgImage(from: image) {
+			pixelSize = CGSize(width: cgImage.width, height: cgImage.height)
+		} else {
+			pixelSize = image.size
+		}
+		let square = isSquare(pixelSize)
 		let alpha = alphaProfile(of: image)
 		let needsInset =
 			!square || (alpha.hasTransparency && !alpha.hasOpaqueEdges)
@@ -1028,6 +1034,107 @@ public class StreamInfo: NSObject, ObservableObject {
 			needsInset: needsInset,
 			needsBleed: square && alpha.hasTransparency && alpha.hasOpaqueEdges
 		)
+	}
+
+	static func downsampledImage(
+		from source: NSImage,
+		maxPointSize: CGFloat,
+		scale: CGFloat,
+		fill: Bool = false
+	) -> NSImage {
+		guard let cgImage = cgImage(from: source),
+			cgImage.width > 0, cgImage.height > 0
+		else {
+			return source
+		}
+		let effectiveScale = max(scale, 1)
+		let srcWidth = CGFloat(cgImage.width)
+		let srcHeight = CGFloat(cgImage.height)
+		let maxPixels = max(1, ceil(maxPointSize * effectiveScale))
+		let referenceSide =
+			fill ? min(srcWidth, srcHeight) : max(srcWidth, srcHeight)
+		let ratio = referenceSide > maxPixels ? (maxPixels / referenceSide) : 1
+		let targetWidth = max(1, Int(round(srcWidth * ratio)))
+		let targetHeight = max(1, Int(round(srcHeight * ratio)))
+
+		guard
+			let context = CGContext(
+				data: nil,
+				width: targetWidth,
+				height: targetHeight,
+				bitsPerComponent: 8,
+				bytesPerRow: 0,
+				space: CGColorSpaceCreateDeviceRGB(),
+				bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+			)
+		else {
+			return source
+		}
+		context.interpolationQuality = .high
+		context.setShouldAntialias(true)
+		context.draw(
+			cgImage,
+			in: CGRect(x: 0, y: 0, width: targetWidth, height: targetHeight)
+		)
+		guard let scaledCGImage = context.makeImage() else {
+			return source
+		}
+		let pointSize = NSSize(
+			width: CGFloat(targetWidth) / effectiveScale,
+			height: CGFloat(targetHeight) / effectiveScale
+		)
+		let rep = NSBitmapImageRep(cgImage: scaledCGImage)
+		rep.size = pointSize
+		let result = NSImage(size: pointSize)
+		result.addRepresentation(rep)
+		return result
+	}
+
+	private var cachedAppIcons: [String: NSImage] = [:]
+	private var cachedPanelArtworkID: ObjectIdentifier?
+	private var cachedPanelArtworkKey: String = ""
+	private var cachedPanelArtwork: NSImage?
+
+	func appIcon(pointSize: CGFloat, scale: CGFloat) -> NSImage? {
+		let key = "\(Int(round(pointSize)))@\(Int(round(max(scale, 1) * 10)))"
+		if let cached = cachedAppIcons[key] {
+			return cached
+		}
+		guard let base = appIconImage() else { return nil }
+		let rendered = Self.downsampledImage(
+			from: base,
+			maxPointSize: pointSize,
+			scale: scale
+		)
+		cachedAppIcons[key] = rendered
+		return rendered
+	}
+
+	func panelArtwork(
+		for source: NSImage?,
+		pointSize: CGFloat,
+		scale: CGFloat
+	) -> NSImage? {
+		guard let source else {
+			return appIcon(pointSize: pointSize, scale: scale)
+		}
+		let id = ObjectIdentifier(source)
+		let key = "\(Int(round(pointSize)))@\(Int(round(max(scale, 1) * 10)))"
+		if cachedPanelArtworkID == id, cachedPanelArtworkKey == key,
+			let cached = cachedPanelArtwork
+		{
+			return cached
+		}
+		let rendered = Self.downsampledImage(
+			from: source,
+			maxPointSize: pointSize,
+			scale: scale,
+			fill: true
+		)
+		cachedPanelArtworkID = id
+		cachedPanelArtworkKey = key
+		cachedPanelArtwork = rendered
+		return rendered
 	}
 
 	private static func cgImage(from image: NSImage) -> CGImage? {

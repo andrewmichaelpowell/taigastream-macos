@@ -8,11 +8,13 @@ import SwiftUI
 struct FaviconView: View {
 	let station: RadioStation
 	var fallbackSystemImage = "antenna.radiowaves.left.and.right"
+	@Environment(\.displayScale) private var displayScale
 	@State private var favicon: NSImage? = nil
 	@State private var faviconNeedsBackground = false
 	@State private var faviconNeedsInset = false
 	@State private var faviconLoadFailed = false
-	@State private var fallbackIcon: NSImage? = nil
+
+	private static let iconSide: CGFloat = 36
 
 	private var isSavedWithoutFavicon: Bool {
 		!station.url.isEmpty
@@ -23,58 +25,46 @@ struct FaviconView: View {
 	var body: some View {
 		Group {
 			if let favicon {
+				let contentSide =
+					faviconNeedsInset
+					? Self.iconSide * StreamInfo.transparentIconInset
+					: Self.iconSide
 				Image(nsImage: favicon)
+					.interpolation(.high)
 					.resizable()
 					.aspectRatio(contentMode: .fit)
-					.scaleEffect(
-						faviconNeedsInset
-							? StreamInfo.transparentIconInset : 1
-					)
-					.frame(width: 36, height: 36)
+					.frame(width: contentSide, height: contentSide)
+					.frame(width: Self.iconSide, height: Self.iconSide)
 					.background(
 						faviconNeedsBackground ? Color.white : Color.clear
 					)
 			} else if isSavedWithoutFavicon,
-				let appIcon = StreamInfo.shared.appIcon
+				let appIcon = StreamInfo.shared.appIcon(
+					pointSize: Self.iconSide,
+					scale: displayScale
+				)
 			{
 				Image(nsImage: appIcon)
+					.interpolation(.high)
 					.resizable()
 					.aspectRatio(contentMode: .fit)
-			} else if let fallbackIcon {
-				Image(nsImage: fallbackIcon)
+			} else {
+				Image(systemName: fallbackSystemImage)
 					.resizable()
-					.renderingMode(.template)
+					.aspectRatio(contentMode: .fit)
 					.foregroundColor(
 						station.url.isEmpty
 							? Color.slot : .primary
 					)
-					.aspectRatio(contentMode: .fit)
-			} else {
-				Color(nsColor: .windowBackgroundColor)
 			}
 		}
-		.frame(width: 36, height: 36)
+		.frame(width: Self.iconSide, height: Self.iconSide)
 		.clipShape(RoundedRectangle(cornerRadius: 6))
 		.onAppear {
-			loadFallbackIcon()
 			loadFavicon()
 		}
 		.onChange(of: station.faviconUrl) { loadFavicon() }
-	}
-
-	private func loadFallbackIcon() {
-		fallbackIcon = NSImage(
-			systemSymbolName: fallbackSystemImage,
-			accessibilityDescription: nil
-		)
-	}
-
-	private func normalizeImage(_ image: NSImage) -> NSImage {
-		let normalized = NSImage(size: image.size)
-		normalized.lockFocus()
-		image.draw(in: NSRect(origin: .zero, size: image.size))
-		normalized.unlockFocus()
-		return normalized
+		.onChange(of: displayScale) { loadFavicon() }
 	}
 
 	private func loadFavicon() {
@@ -87,12 +77,21 @@ struct FaviconView: View {
 			faviconNeedsInset = false
 			return
 		}
+		let targetScale = displayScale
+		let targetSide = Self.iconSide
 		URLSession.shared.dataTask(with: url) { data, _, _ in
 			if let data, let image = NSImage(data: data) {
-				let normalized = self.normalizeImage(image)
-				let treatment = StreamInfo.faviconTreatment(for: normalized)
+				let treatment = StreamInfo.faviconTreatment(for: image)
+				let renderSide =
+					treatment.needsInset
+					? targetSide * StreamInfo.transparentIconInset : targetSide
+				let downsampled = StreamInfo.downsampledImage(
+					from: image,
+					maxPointSize: renderSide,
+					scale: targetScale
+				)
 				DispatchQueue.main.async {
-					favicon = normalized
+					favicon = downsampled
 					faviconNeedsBackground = treatment.needsBackground
 					faviconNeedsInset = treatment.needsInset
 				}
