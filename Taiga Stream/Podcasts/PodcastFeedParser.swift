@@ -51,7 +51,7 @@ nonisolated final class PodcastFeedParser: NSObject, XMLParserDelegate {
 		else { throw PodcastFeedError.invalidFeed }
 		let sorted = delegate.episodes.enumerated().sorted { a, b in
 			switch (a.element.publishedAt, b.element.publishedAt) {
-			case let (lhs?, rhs?) where lhs != rhs: return lhs > rhs
+			case (let lhs?, let rhs?) where lhs != rhs: return lhs > rhs
 			default: return a.offset < b.offset
 			}
 		}.map(\.element)
@@ -97,7 +97,10 @@ nonisolated final class PodcastFeedParser: NSObject, XMLParserDelegate {
 			let type = (attributes["type"] ?? "").lowercased()
 			let url = attributes["url"] ?? ""
 			let isAudio = type.isEmpty || type.hasPrefix("audio")
-			if !url.isEmpty, itemAudioUrl.isEmpty || (isAudio && !itemAudioType.hasPrefix("audio")) {
+			if !url.isEmpty,
+				itemAudioUrl.isEmpty
+					|| (isAudio && !itemAudioType.hasPrefix("audio"))
+			{
 				itemAudioUrl = url
 				itemAudioType = type
 			}

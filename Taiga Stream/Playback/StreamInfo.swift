@@ -192,9 +192,11 @@ public class StreamInfo: NSObject, ObservableObject {
 	}
 
 	func fallbackTitle(forSlot slot: Int) -> String {
-		guard slot >= 1, slot <= stations.count else { return "Stream \(slot)" }
+		guard slot >= 1, slot <= stations.count else {
+			return String(localized: "Stream \(slot)")
+		}
 		let name = stations[slot - 1].name.trimmingCharacters(in: .whitespaces)
-		return name.isEmpty ? "Stream \(slot)" : name
+		return name.isEmpty ? String(localized: "Stream \(slot)") : name
 	}
 
 	func resetKnownNowPlaying() {

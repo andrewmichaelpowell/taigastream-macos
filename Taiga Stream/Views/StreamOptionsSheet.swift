@@ -12,8 +12,15 @@ struct StreamOptionsSheet: View {
 	@Binding var manualUrl: String
 	@Binding var manualName: String
 	@EnvironmentObject var streamInfo: StreamInfo
+	@State private var confirmingClear = false
 
 	var station: RadioStation { streamInfo.station(at: index) }
+
+	private var stationName: String {
+		let trimmed = station.name.trimmingCharacters(in: .whitespaces)
+		return trimmed.isEmpty
+			? String(localized: "Stream \(index + 1)") : trimmed
+	}
 
 	var body: some View {
 		VStack(spacing: 0) {
@@ -34,8 +41,7 @@ struct StreamOptionsSheet: View {
 				}
 				if !station.url.isEmpty {
 					optionButton("Clear", role: .destructive) {
-						streamInfo.clearStation(at: index)
-						isPresented = false
+						confirmingClear = true
 					}
 				}
 				optionButton("Cancel") {
@@ -48,6 +54,13 @@ struct StreamOptionsSheet: View {
 			}
 		}
 		.frame(width: 320)
+		.alert("Clear \(stationName)?", isPresented: $confirmingClear) {
+			Button("Clear", role: .destructive) {
+				streamInfo.clearStation(at: index)
+				isPresented = false
+			}
+			Button("Cancel", role: .cancel) {}
+		}
 	}
 
 	@ViewBuilder

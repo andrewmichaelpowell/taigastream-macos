@@ -225,9 +225,10 @@ final class PodcastLibrary: ObservableObject {
 		if let duration, duration.isFinite, duration > 0 {
 			stored.duration = duration
 		}
-		let pinned = states[podcastID].map {
-			$0.isPinned && $0.episode.id == episode.id
-		} ?? false
+		let pinned =
+			states[podcastID].map {
+				$0.isPinned && $0.episode.id == episode.id
+			} ?? false
 		states[podcastID] = PodcastEpisodeState(
 			episode: stored,
 			position: position,
@@ -260,8 +261,7 @@ final class PodcastLibrary: ObservableObject {
 		return min(max(position / duration, 0), 1)
 	}
 
-	private func positionKey(_ podcastID: UUID, _ episodeID: String) -> String
-	{
+	private func positionKey(_ podcastID: UUID, _ episodeID: String) -> String {
 		"\(podcastID.uuidString)|\(episodeID)"
 	}
 
@@ -290,7 +290,9 @@ final class PodcastLibrary: ObservableObject {
 	private func persistStates() {
 		Self.store(
 			Dictionary(
-				uniqueKeysWithValues: states.map { ($0.key.uuidString, $0.value) }
+				uniqueKeysWithValues: states.map {
+					($0.key.uuidString, $0.value)
+				}
 			),
 			key: Self.statesKey
 		)
@@ -298,9 +300,13 @@ final class PodcastLibrary: ObservableObject {
 
 	private func persistPositions() {
 		if positions.count > Self.maxStoredPositions {
-			let keep = positions.sorted { $0.value.updatedAt > $1.value.updatedAt }
-				.prefix(Self.maxStoredPositions)
-			positions = Dictionary(uniqueKeysWithValues: keep.map { ($0.key, $0.value) })
+			let keep = positions.sorted {
+				$0.value.updatedAt > $1.value.updatedAt
+			}
+			.prefix(Self.maxStoredPositions)
+			positions = Dictionary(
+				uniqueKeysWithValues: keep.map { ($0.key, $0.value) }
+			)
 		}
 		Self.store(positions, key: Self.positionsKey)
 	}
@@ -309,7 +315,9 @@ final class PodcastLibrary: ObservableObject {
 		let stored = Self.load([Podcast].self, key: Self.podcastsKey) ?? []
 		if stored != podcasts {
 			let newOnes = stored.filter { podcast in
-				!podcasts.contains { $0.id == podcast.id && $0.feedUrl == podcast.feedUrl }
+				!podcasts.contains {
+					$0.id == podcast.id && $0.feedUrl == podcast.feedUrl
+				}
 			}
 			podcasts = stored
 			PodcastPlayer.shared.podcastsDidChange()

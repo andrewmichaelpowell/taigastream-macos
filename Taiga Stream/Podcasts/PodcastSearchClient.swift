@@ -25,7 +25,8 @@ struct PodcastSearchResult: Identifiable, Decodable, Equatable {
 		artworkUrl =
 			try c.decodeIfPresent(String.self, forKey: .artworkUrl600)
 			?? c.decodeIfPresent(String.self, forKey: .artworkUrl100) ?? ""
-		genre = try c.decodeIfPresent(String.self, forKey: .primaryGenreName) ?? ""
+		genre =
+			try c.decodeIfPresent(String.self, forKey: .primaryGenreName) ?? ""
 	}
 }
 
@@ -36,8 +37,12 @@ enum PodcastSearchClient {
 		let results: [PodcastSearchResult]
 	}
 
-	static func search(_ term: String, limit: Int = 50) async -> [PodcastSearchResult] {
-		var components = URLComponents(string: "https://itunes.apple.com/search")!
+	static func search(_ term: String, limit: Int = 50) async
+		-> [PodcastSearchResult]
+	{
+		var components = URLComponents(
+			string: "https://itunes.apple.com/search"
+		)!
 		components.queryItems = [
 			URLQueryItem(name: "media", value: "podcast"),
 			URLQueryItem(name: "entity", value: "podcast"),
